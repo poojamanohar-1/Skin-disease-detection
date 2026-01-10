@@ -1,13 +1,5 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
-
-interface User {
-  id: string;
-  email: string;
-  password: string;
-  name: string;
-}
+import UserStorage from '../userStorage';
 
 export async function POST(request: Request) {
   try {
@@ -21,22 +13,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const usersFilePath = path.join(process.cwd(), 'data', 'users.json');
-    
-    // Check if users file exists
-    if (!fs.existsSync(usersFilePath)) {
-      return NextResponse.json(
-        { error: 'No users found. Please sign up first.' },
-        { status: 404 }
-      );
-    }
-
-    // Read existing users
-    const fileContent = fs.readFileSync(usersFilePath, 'utf-8');
-    const users: User[] = JSON.parse(fileContent);
-
     // Find user
-    const user = users.find(u => u.email === email && u.password === password);
+    const user = UserStorage.findByCredentials(email, password);
     
     if (!user) {
       return NextResponse.json(

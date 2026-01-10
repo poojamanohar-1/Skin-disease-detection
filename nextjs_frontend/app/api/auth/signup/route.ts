@@ -1,13 +1,5 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
-
-interface User {
-  id: string;
-  email: string;
-  password: string;
-  name: string;
-}
+import UserStorage, { User } from '../userStorage';
 
 export async function POST(request: Request) {
   try {
@@ -57,17 +49,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const usersFilePath = path.join(process.cwd(), 'data', 'users.json');
-    
-    // Read existing users
-    let users: User[] = [];
-    if (fs.existsSync(usersFilePath)) {
-      const fileContent = fs.readFileSync(usersFilePath, 'utf-8');
-      users = JSON.parse(fileContent);
-    }
-
     // Check if user already exists
-    const existingUser = users.find(u => u.email === email);
+    const existingUser = UserStorage.findByEmail(email);
     if (existingUser) {
       return NextResponse.json(
         { error: 'User already exists' },
@@ -83,10 +66,7 @@ export async function POST(request: Request) {
       name
     };
 
-    users.push(newUser);
-
-    // Save to file
-    fs.writeFileSync(usersFilePath, JSON.stringify(users, null, 2));
+    UserStorage.add(newUser);
 
     return NextResponse.json(
       { message: 'User created successfully', userId: newUser.id },
