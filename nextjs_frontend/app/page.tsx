@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 
 interface PredictionResult {
@@ -14,6 +15,8 @@ interface PredictionResult {
 }
 
 export default function Home() {
+  const router = useRouter();
+  const [user, setUser] = useState<any>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [result, setResult] = useState<PredictionResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -24,6 +27,26 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Check authentication on component mount
+  useEffect(() => {
+    const userData = localStorage.getItem('user');
+    if (!userData) {
+      router.push('/login');
+    } else {
+      setUser(JSON.parse(userData));
+    }
+  }, [router]);
+
+  const handleLogout = () => {
+    localStorage.removeItem('user');
+    router.push('/login');
+  };
+
+  // Don't render page content until authentication is verified
+  if (!user) {
+    return null;
+  }
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -195,11 +218,23 @@ export default function Home() {
                 CNN-based Detection | HAM10000 Dataset | Deep Learning Architecture
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-xs text-gray-500">Model: ResNet50 CNN</p>
-              <p className="text-xs text-gray-500">Accuracy: 92.8%</p>
-              <p className="text-xs text-gray-500">Dataset: 10,015 images</p>
+            <div className="flex items-center gap-6">
+              <div className="text-right">
+                <p className="text-sm font-medium text-gray-900">Welcome, {user.name}</p>
+                <p className="text-xs text-gray-500">{user.email}</p>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors text-sm font-medium"
+              >
+                Logout
+              </button>
             </div>
+          </div>
+          <div className="mt-4 flex gap-4 text-xs text-gray-500">
+            <span>Model: ResNet50 CNN</span>
+            <span>Accuracy: 92.8%</span>
+            <span>Dataset: 10,015 images</span>
           </div>
         </div>
       </header>
