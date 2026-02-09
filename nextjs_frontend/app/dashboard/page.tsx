@@ -2,21 +2,22 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { supabase } from '../../lib/supabase';
 
 interface PatientRecord {
   id: string;
-  userEmail: string;
-  patientName: string;
+  user_email: string;
+  patient_name: string;
   age: number;
   gender: string;
-  phoneNumber: string;
+  phone_number: string;
   medications: string;
   allergies: string;
   prediction: string;
   confidence: number;
   description: string;
   recommendations: string[];
-  date: string;
+  created_at: string;
 }
 
 export default function DashboardPage() {
@@ -35,20 +36,34 @@ export default function DashboardPage() {
     }
     const parsed = JSON.parse(userData);
     setUser(parsed);
-    fetchRecords(parsed.email);
+    loadRecords(parsed.email);
   }, [router]);
 
-  const fetchRecords = async (email: string) => {
+  const loadRecords = async (email: string) => {
     try {
-      const res = await fetch(`/api/records?email=${encodeURIComponent(email)}`);
-      const data = await res.json();
-      if (data.success) {
-        setRecords(data.records);
-      }
+      const { data, error } = await supabase
+        .from('patient_records')
+        .select('*')
+        .eq('user_email', email)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setRecords(data || []);
     } catch (error) {
-      console.error('Failed to fetch records:', error);
+      console.error('Failed to load records:', error);
     }
     setLoading(false);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this record?')) return;
+    try {
+      await supabase.from('patient_records').delete().eq('id', id);
+      setRecords(prev => prev.filter(r => r.id !== id));
+      if (selectedRecord?.id === id) setSelectedRecord(null);
+    } catch (error) {
+      console.error('Failed to delete record:', error);
+    }
   };
 
   const handleLogout = () => {
@@ -73,9 +88,9 @@ export default function DashboardPage() {
   };
 
   const filteredRecords = records.filter(r =>
-    r.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    r.patient_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     r.prediction.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    r.phoneNumber.includes(searchQuery)
+    r.phone_number.includes(searchQuery)
   );
 
   if (!user) return null;
@@ -133,7 +148,7 @@ export default function DashboardPage() {
           <div className="bg-white rounded-lg shadow p-5">
             <p className="text-sm text-gray-500">Unique Patients</p>
             <p className="text-3xl font-bold text-indigo-600">
-              {new Set(records.map(r => r.phoneNumber)).size}
+              {new Set(records.map(r => r.phone_number)).size}
             </p>
           </div>
         </div>
@@ -194,14 +209,14 @@ export default function DashboardPage() {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           <div className={`w-2.5 h-2.5 rounded-full mr-3 ${getSeverityDot(record.prediction)}`} />
-                          <span className="text-sm font-medium text-gray-900">{record.patientName}</span>
+                          <span className="text-sm font-medium text-gray-900">{record.patient_name}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                         {record.age} / {record.gender}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                        {record.phoneNumber}
+                        {record.phone_number}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${getSeverityColor(record.prediction)}`}>
@@ -209,7 +224,7 @@ export default function DashboardPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {new Date(record.date).toLocaleDateString('en-IN', {
+                        {new Date(record.created_at).toLocaleDateString('en-IN', {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
@@ -218,12 +233,20 @@ export default function DashboardPage() {
                         })}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <button
-                          onClick={() => setSelectedRecord(record)}
-                          className="text-indigo-600 hover:text-indigo-900 text-sm font-medium"
-                        >
-                          View Details
-                        </button>
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() => setSelectedRecord(record)}
+                            className="text-indigo-600 hover:text-indigo-900 text-sm font-medium"
+                          >
+                            View
+                          </button>
+                          <button
+                            onClick={() => handleDelete(record.id)}
+                            className="text-red-500 hover:text-red-700 text-sm font-medium"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -240,9 +263,9 @@ export default function DashboardPage() {
           <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-8">
             <div className="flex justify-between items-start mb-6">
               <div>
-                <h2 className="text-2xl font-bold text-gray-800">{selectedRecord.patientName}</h2>
+                <h2 className="text-2xl font-bold text-gray-800">{selectedRecord.patient_name}</h2>
                 <p className="text-sm text-gray-500">
-                  {new Date(selectedRecord.date).toLocaleDateString('en-IN', {
+                  {new Date(selectedRecord.created_at).toLocaleDateString('en-IN', {
                     weekday: 'long',
                     day: 'numeric',
                     month: 'long',
@@ -271,7 +294,7 @@ export default function DashboardPage() {
               </div>
               <div className="bg-gray-50 rounded-lg p-3">
                 <p className="text-xs text-gray-500">Phone</p>
-                <p className="font-semibold text-gray-900">{selectedRecord.phoneNumber}</p>
+                <p className="font-semibold text-gray-900">{selectedRecord.phone_number}</p>
               </div>
               <div className="bg-gray-50 rounded-lg p-3">
                 <p className="text-xs text-gray-500">Medications</p>
@@ -323,12 +346,20 @@ export default function DashboardPage() {
               )}
             </div>
 
-            <button
-              onClick={() => setSelectedRecord(null)}
-              className="w-full mt-6 bg-gray-100 text-gray-700 py-2.5 rounded-lg font-medium hover:bg-gray-200 transition-colors"
-            >
-              Close
-            </button>
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setSelectedRecord(null)}
+                className="flex-1 bg-gray-100 text-gray-700 py-2.5 rounded-lg font-medium hover:bg-gray-200 transition-colors"
+              >
+                Close
+              </button>
+              <button
+                onClick={() => handleDelete(selectedRecord.id)}
+                className="px-6 py-2.5 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors"
+              >
+                Delete Record
+              </button>
+            </div>
           </div>
         </div>
       )}

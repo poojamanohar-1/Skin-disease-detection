@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { supabase } from '../lib/supabase';
 
 interface PredictionResult {
   success: boolean;
@@ -234,23 +235,22 @@ export default function Home() {
 
     setSavingRecord(true);
     try {
-      await fetch('/api/records', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userEmail: user.email,
-          patientName: patientDetails.patientName,
-          age: parseInt(patientDetails.age),
-          gender: patientDetails.gender,
-          phoneNumber: patientDetails.phoneNumber,
-          medications: patientDetails.medications || 'None',
-          allergies: patientDetails.allergies || 'None',
-          prediction: pendingResult?.prediction || '',
-          confidence: pendingResult?.confidence || 0,
-          description: pendingResult?.description || '',
-          recommendations: pendingResult?.recommendations || [],
-        }),
-      });
+      const record = {
+        id: Date.now().toString(),
+        user_email: user.email,
+        patient_name: patientDetails.patientName,
+        age: parseInt(patientDetails.age),
+        gender: patientDetails.gender,
+        phone_number: patientDetails.phoneNumber,
+        medications: patientDetails.medications || 'None',
+        allergies: patientDetails.allergies || 'None',
+        prediction: pendingResult?.prediction || '',
+        confidence: pendingResult?.confidence || 0,
+        description: pendingResult?.description || '',
+        recommendations: pendingResult?.recommendations || [],
+      };
+
+      await supabase.from('patient_records').insert([record]);
 
       setResult(pendingResult);
       setPendingResult(null);
@@ -258,7 +258,6 @@ export default function Home() {
       setPatientDetails({ patientName: '', age: '', gender: '', phoneNumber: '', medications: '', allergies: '' });
     } catch (error) {
       console.error('Failed to save record:', error);
-      // Still show result even if save fails
       setResult(pendingResult);
       setPendingResult(null);
       setShowPatientForm(false);
