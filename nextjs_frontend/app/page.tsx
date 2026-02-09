@@ -14,6 +14,15 @@ interface PredictionResult {
   error?: string;
 }
 
+interface PatientDetails {
+  patientName: string;
+  age: string;
+  gender: string;
+  phoneNumber: string;
+  medications: string;
+  allergies: string;
+}
+
 export default function Home() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
@@ -24,6 +33,17 @@ export default function Home() {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [thinkingSteps, setThinkingSteps] = useState<string[]>([]);
   const [currentStep, setCurrentStep] = useState(0);
+  const [showPatientForm, setShowPatientForm] = useState(false);
+  const [pendingResult, setPendingResult] = useState<PredictionResult | null>(null);
+  const [patientDetails, setPatientDetails] = useState<PatientDetails>({
+    patientName: '',
+    age: '',
+    gender: '',
+    phoneNumber: '',
+    medications: '',
+    allergies: '',
+  });
+  const [savingRecord, setSavingRecord] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -174,7 +194,8 @@ export default function Home() {
         
         // Small delay to show all steps completed
         setTimeout(() => {
-          setResult(data);
+          setPendingResult(data);
+          setShowPatientForm(true);
           setLoading(false);
           setThinkingSteps([]);
         }, 300);
@@ -205,6 +226,53 @@ export default function Home() {
     return 'text-green-600';
   };
 
+  const handleSavePatient = async () => {
+    if (!patientDetails.patientName || !patientDetails.age || !patientDetails.gender || !patientDetails.phoneNumber) {
+      alert('Please fill in all required fields (Name, Age, Gender, Phone Number).');
+      return;
+    }
+
+    setSavingRecord(true);
+    try {
+      await fetch('/api/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userEmail: user.email,
+          patientName: patientDetails.patientName,
+          age: parseInt(patientDetails.age),
+          gender: patientDetails.gender,
+          phoneNumber: patientDetails.phoneNumber,
+          medications: patientDetails.medications || 'None',
+          allergies: patientDetails.allergies || 'None',
+          prediction: pendingResult?.prediction || '',
+          confidence: pendingResult?.confidence || 0,
+          description: pendingResult?.description || '',
+          recommendations: pendingResult?.recommendations || [],
+        }),
+      });
+
+      setResult(pendingResult);
+      setPendingResult(null);
+      setShowPatientForm(false);
+      setPatientDetails({ patientName: '', age: '', gender: '', phoneNumber: '', medications: '', allergies: '' });
+    } catch (error) {
+      console.error('Failed to save record:', error);
+      // Still show result even if save fails
+      setResult(pendingResult);
+      setPendingResult(null);
+      setShowPatientForm(false);
+    }
+    setSavingRecord(false);
+  };
+
+  const handleSkipPatientForm = () => {
+    setResult(pendingResult);
+    setPendingResult(null);
+    setShowPatientForm(false);
+    setPatientDetails({ patientName: '', age: '', gender: '', phoneNumber: '', medications: '', allergies: '' });
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <header className="bg-white shadow-sm">
@@ -223,6 +291,12 @@ export default function Home() {
                 <p className="text-sm font-medium text-gray-900">Welcome, {user.name}</p>
                 <p className="text-xs text-gray-500">{user.email}</p>
               </div>
+              <button
+                onClick={() => router.push('/dashboard')}
+                className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium"
+              >
+                📋 Dashboard
+              </button>
               <button
                 onClick={handleLogout}
                 className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors text-sm font-medium"
@@ -443,6 +517,106 @@ export default function Home() {
             )}
           </div>
         </div>
+
+      {/* Patient Details Modal */}
+      {showPatientForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-8">
+            <h2 className="text-2xl font-bold text-gray-800 mb-2">Patient Details</h2>
+            <p className="text-sm text-gray-500 mb-6">Please fill in the patient information before viewing the analysis results.</p>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Patient Name *</label>
+                <input
+                  type="text"
+                  value={patientDetails.patientName}
+                  onChange={(e) => setPatientDetails({ ...patientDetails, patientName: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+                  placeholder="Full name"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Age *</label>
+                  <input
+                    type="number"
+                    value={patientDetails.age}
+                    onChange={(e) => setPatientDetails({ ...patientDetails, age: e.target.value })}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+                    placeholder="Age"
+                    min="1"
+                    max="120"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Gender *</label>
+                  <select
+                    value={patientDetails.gender}
+                    onChange={(e) => setPatientDetails({ ...patientDetails, gender: e.target.value })}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+                  >
+                    <option value="">Select</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
+                <input
+                  type="tel"
+                  value={patientDetails.phoneNumber}
+                  onChange={(e) => setPatientDetails({ ...patientDetails, phoneNumber: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+                  placeholder="Phone number"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Current Medications</label>
+                <textarea
+                  value={patientDetails.medications}
+                  onChange={(e) => setPatientDetails({ ...patientDetails, medications: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+                  placeholder="List any current medications (or leave empty if none)"
+                  rows={2}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Allergies</label>
+                <textarea
+                  value={patientDetails.allergies}
+                  onChange={(e) => setPatientDetails({ ...patientDetails, allergies: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900"
+                  placeholder="List any known allergies (or leave empty if none)"
+                  rows={2}
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={handleSavePatient}
+                disabled={savingRecord}
+                className="flex-1 bg-indigo-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-indigo-700 disabled:bg-gray-400 transition-colors"
+              >
+                {savingRecord ? 'Saving...' : 'Save & View Results'}
+              </button>
+              <button
+                onClick={handleSkipPatientForm}
+                className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+              >
+                Skip
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
         <div className="mt-12 bg-white rounded-lg shadow-lg p-8">
           <h3 className="text-xl font-semibold mb-6">System Capabilities</h3>
