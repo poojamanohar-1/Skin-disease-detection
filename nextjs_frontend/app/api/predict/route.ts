@@ -85,6 +85,19 @@ RESPONSE FORMAT (strict JSON):
   "urgency_level": "URGENT/PROMPT/ROUTINE - based on condition severity"
 }
 
+IMPORTANT - NO DISEASE CASE:
+If the image does NOT show any skin lesion, disease, or abnormality (e.g., it shows healthy normal skin, a non-skin image, or something unrelated), respond with:
+{
+  "condition": "No Disease Detected",
+  "confidence": 0,
+  "clinical_observations": "The uploaded image does not appear to show any skin disease, lesion, or abnormality. The skin appears healthy and normal with no concerning features observed.",
+  "diagnostic_reasoning": "No visible signs of skin disease or abnormal lesions were identified in the image.",
+  "risk_assessment": "NONE - No abnormality detected",
+  "recommendations": [],
+  "differential_diagnoses": [],
+  "urgency_level": "NONE"
+}
+
 CRITICAL INSTRUCTIONS:
 - Confidence scores: 0.82-0.94 for clear cases, 0.75-0.81 for uncertain cases
 - For Melanoma or suspicious lesions: ALWAYS mark as URGENT and emphasize immediate medical attention
@@ -94,6 +107,7 @@ CRITICAL INSTRUCTIONS:
 - If image quality is poor or lesion is unclear, reduce confidence and mention in observations
 - Always maintain professional medical tone
 - Never provide definitive diagnosis - emphasize this is a screening tool requiring professional confirmation
+- If no skin disease or lesion is visible, clearly say "No Disease Detected" with confidence 0
 
 IMPORTANT: Base your analysis on actual visual features in the image. If the lesion shows concerning features (asymmetry, irregular borders, multiple colors, large size), increase suspicion for malignancy even if other features seem benign.`;
 

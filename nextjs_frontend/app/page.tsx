@@ -383,39 +383,56 @@ export default function Home() {
 
             {result && result.success && (
               <div className="space-y-6">
-                <div className="border-l-4 border-indigo-500 pl-4">
-                  <p className="text-sm text-gray-600 mb-1">Detected Condition</p>
-                  <p className={`text-2xl font-bold ${getSeverityColor(result.prediction)}`}>{result.prediction}</p>
-                </div>
+                {result.prediction.toLowerCase().includes('no disease') ? (
+                  <>
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+                      <svg className="mx-auto h-14 w-14 text-green-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <p className="text-2xl font-bold text-green-700">No Disease Detected</p>
+                      <p className="text-sm text-green-600 mt-2">The uploaded image does not show any signs of skin disease or abnormality.</p>
+                    </div>
 
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-sm text-gray-600">Confidence</span>
-                    <span className="text-sm font-semibold">{(result.confidence * 100).toFixed(1)}%</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-3">
-                    <div className="bg-indigo-600 h-3 rounded-full transition-all" style={{ width: `${result.confidence * 100}%` }} />
-                  </div>
-                </div>
+                    <div>
+                      <p className="text-sm text-gray-600 mb-2">Details</p>
+                      <p className="text-gray-800">{result.description}</p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="border-l-4 border-indigo-500 pl-4">
+                      <p className="text-sm text-gray-600 mb-1">Detected Condition</p>
+                      <p className={`text-2xl font-bold ${getSeverityColor(result.prediction)}`}>{result.prediction}</p>
+                    </div>
 
-                <div>
-                  <p className="text-sm text-gray-600 mb-2">Description</p>
-                  <p className="text-gray-800">{result.description}</p>
-                </div>
+                    <div>
+                      <div className="flex justify-between mb-2">
+                        <span className="text-sm text-gray-600">Confidence</span>
+                        <span className="text-sm font-semibold">{(result.confidence * 100).toFixed(1)}%</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-3">
+                        <div className="bg-indigo-600 h-3 rounded-full transition-all" style={{ width: `${result.confidence * 100}%` }} />
+                      </div>
+                    </div>
 
-                <div>
-                  <p className="text-sm text-gray-600 mb-3">Recommendations</p>
-                  <ul className="space-y-2">
-                    {result.recommendations.map((rec, idx) => (
-                      <li key={idx} className="flex items-start">
-                        <span className="text-indigo-600 mr-2">•</span>
-                        <span className="text-gray-700">{rec}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                    <div>
+                      <p className="text-sm text-gray-600 mb-2">Description</p>
+                      <p className="text-gray-800">{result.description}</p>
+                    </div>
 
-            
+                    <div>
+                      <p className="text-sm text-gray-600 mb-3">Recommendations</p>
+                      <ul className="space-y-2">
+                        {result.recommendations.map((rec, idx) => (
+                          <li key={idx} className="flex items-start">
+                            <span className="text-indigo-600 mr-2">•</span>
+                            <span className="text-gray-700">{rec}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
